@@ -1,0 +1,90 @@
+# Provider arguments and blocks this module deliberately does not expose.
+#
+# `just schema-coverage` (and CI) compares every resource in the module with the provider schema and
+# fails on any argument or block the module does not set, any deprecated or removed one it still
+# sets, and a missing timeouts block. A gap left on purpose is listed here with the reason, so the
+# decision is reviewed in the pull request. path is the resource type, then the argument or block,
+# with nested blocks separated by dots. An entry that no longer matches a gap fails the check too.
+#
+# azapi resources are generic: most of what is excluded below is HTTP plumbing (extra headers and
+# query parameters per verb, a cross-resource mutex, write-only bodies) that the five
+# Microsoft.Security APIs this module calls do not use. Every entry applies to the resource type, so
+# to all five resources unless the reason says otherwise.
+
+exclusions:
+  - path: azapi_resource.create_headers
+    reason: >-
+      Extra request headers. None of the five Microsoft.Security PUTs takes any.
+  - path: azapi_resource.create_query_parameters
+    reason: >-
+      Extra query parameters. azapi adds api-version from type; the PUTs take nothing else.
+  - path: azapi_resource.read_headers
+    reason: >-
+      Extra request headers. The GETs take none.
+  - path: azapi_resource.read_query_parameters
+    reason: >-
+      Extra query parameters. The GETs take none besides api-version.
+  - path: azapi_resource.update_headers
+    reason: >-
+      Extra request headers. Updates are PUTs of the same body, which take none.
+  - path: azapi_resource.update_query_parameters
+    reason: >-
+      Extra query parameters. Updates take none besides api-version.
+  - path: azapi_resource.delete_headers
+    reason: >-
+      Extra request headers. The DELETEs take none.
+  - path: azapi_resource.delete_query_parameters
+    reason: >-
+      Extra query parameters. The DELETEs take none besides api-version.
+  - path: azapi_resource.identity
+    reason: >-
+      None of customRecommendations, securityStandards, standardAssignments, governanceRules or
+      alertsSuppressionRules has a managed identity in its API.
+  - path: azapi_resource.location
+    reason: >-
+      All five are proxy resources under a scope (subscription, management group, security
+      connector or resource); their APIs take no location.
+  - path: azapi_resource.tags
+    reason: >-
+      All five are proxy resources and their APIs take no tags.
+  - path: azapi_resource.locks
+    reason: >-
+      A mutex across azapi resources that write to the same parent. Each resource here is its own
+      child of its scope, and ARM serialises nothing between them that needs one.
+  - path: azapi_resource.ignore_body_changes
+    reason: >-
+      The module owns each whole body, so there is nothing outside Terraform to leave alone.
+  - path: azapi_resource.ignore_casing
+    reason: >-
+      Left at azapi's default, so casing drift in a returned value shows in the plan rather than
+      being hidden. Assessment keys and derived names are sent lower-case to match what Azure returns.
+  - path: azapi_resource.ignore_missing_property
+    reason: >-
+      Left at azapi's default. No body holds a write-only property the service omits on read.
+  - path: azapi_resource.ignore_null_property
+    reason: >-
+      The module never sends nulls: every unset optional field is left out of the body instead.
+  - path: azapi_resource.ignore_other_items_in_list
+    reason: >-
+      The module owns every list it sends (assessments, cloud providers, conditions, excluded
+      scopes), so items added outside Terraform should show as drift.
+  - path: azapi_resource.list_unique_id_property
+    reason: >-
+      Only matters with ignore_other_items_in_list, which the module does not use.
+  - path: azapi_resource.replace_triggers_external_values
+    reason: >-
+      Nothing outside the resource's own name and parent forces a replacement; every body change is
+      an in-place PUT.
+  - path: azapi_resource.replace_triggers_refs
+    reason: >-
+      No body property is create-only in these APIs, so no change needs to force a replacement.
+  - path: azapi_resource.response_export_values
+    reason: >-
+      Set on customRecommendations, whose generated assessment key standards need. The other four
+      return nothing the module or its callers use beyond the resource id.
+  - path: azapi_resource.sensitive_body
+    reason: >-
+      Write-only body. No body here holds a secret.
+  - path: azapi_resource.sensitive_body_version
+    reason: >-
+      Only meaningful with sensitive_body, which the module does not use.
