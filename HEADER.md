@@ -268,6 +268,24 @@ with no recommendations, a KQL query missing a required column, a custom recomme
 reported no assessment key for, an expired assignment, and an enabled suppression rule past its
 expiry.
 
+## Terraform policy
+
+[`policies`](./policies) holds [Terraform policies](https://developer.hashicorp.com/terraform/policy) for
+the resources this module manages. In an HCP Terraform or Terraform Enterprise policy set they check
+every plan, whichever module or resource block a resource comes from.
+
+| Policy | Resource | What it asks for |
+|--------|----------|------------------|
+| `alert_suppression_rule_expires` | `azapi_resource` | Set `expirationDateUtc`, so that the rule does not go on dismissing alerts after the reason for it has passed. Without a date it never ends. |
+| `security_standard_exemption_expires` | `azapi_resource` | Set `expiresOn` on an assignment with the effect Exempt, so that the exemption lapses instead of being forgotten. |
+
+They warn and never stop a run, and the module works the same without them. To use them, copy the
+folder at a release tag into the repository behind your policy set, and raise `enforcement_level` on
+the ones that should stop a run. They need Terraform 1.17 or later. `just policy` checks them with
+[`tfpolicy`](https://developer.hashicorp.com/terraform/policy/install), and the
+[Terraform policy standards](https://libredevops.org/docs/documents/terraform-policy-standards) say how
+they are written.
+
 ## Developing
 
 Local work needs **PowerShell 7+** and **[`just`](https://github.com/casey/just)**, because the recipes
