@@ -99,6 +99,52 @@ resource "azapi_resource" "exemption_without_expiry" {
   }
 }
 
+resource "azapi_resource" "waiver_without_expiry" {
+  expect_failure = true
+  attrs = {
+    type = local.assignment
+    body = {
+      properties = {
+        displayName      = "Example"
+        assignedStandard = { id = local.standard }
+        effect           = "Exempt"
+        exemptionData    = { exemptionCategory = "waiver" }
+      }
+    }
+  }
+}
+
+# An exemption because the aim is met another way does not have to end.
+resource "azapi_resource" "aim_met_another_way" {
+  attrs = {
+    type = local.assignment
+    body = {
+      properties = {
+        displayName      = "Example"
+        assignedStandard = { id = local.standard }
+        effect           = "Exempt"
+        exemptionData    = { exemptionCategory = "mitigated" }
+      }
+    }
+  }
+}
+
+# Azure Policy writes the category with a capital letter.
+resource "azapi_resource" "category_with_a_capital" {
+  attrs = {
+    type = local.assignment
+    body = { properties = { effect = "Exempt", exemptionData = { exemptionCategory = "Mitigated" } } }
+  }
+}
+
+resource "azapi_resource" "effect_in_lower_case" {
+  expect_failure = true
+  attrs = {
+    type = local.assignment
+    body = { properties = { effect = "exempt" } }
+  }
+}
+
 # Azure takes the type in any case, and so does the policy.
 resource "azapi_resource" "suppression_type_in_lower_case" {
   expect_failure = true

@@ -24,7 +24,7 @@ resource_policy "azapi_resource" "alert_suppression_rule_expires" {
 
   enforce {
     condition     = local.is_active ? local.expires : true
-    error_message = "Set expirationDateUtc, so that the rule does not go on dismissing alerts after the reason for it has passed. Without a date it never ends."
+    error_message = "Set expirationDateUtc, so that the rule does not go on dismissing alerts after the reason for it has passed. Without a date it never ends. Ignore this if the rule is meant to stay and somebody looks at what it dismisses."
   }
 }
 
@@ -34,12 +34,14 @@ resource_policy "azapi_resource" "security_standard_exemption_expires" {
   filter = core::startswith(core::lower(attrs.type), "microsoft.security/standardassignments@")
 
   locals {
-    is_exemption = core::try(attrs.body.properties.effect, null) == "Exempt"
+    # azapi does not check the values of these two, so they are compared without case.
+    is_exemption = core::try(core::lower(attrs.body.properties.effect), "") == "exempt"
+    is_mitigated = core::try(core::lower(attrs.body.properties.exemptionData.exemptionCategory), "") == "mitigated"
     expires      = core::try(attrs.body.properties.expiresOn, null) != null
   }
 
   enforce {
-    condition     = local.is_exemption ? local.expires : true
-    error_message = "Set expiresOn on an assignment with the effect Exempt, so that the exemption lapses instead of being forgotten."
+    condition     = local.is_exemption ? core::anytrue([local.is_mitigated, local.expires]) : true
+    error_message = "Set expiresOn on an assignment with the effect Exempt, so that the exemption lapses instead of being forgotten. Set exemptionCategory to mitigated in exemptionData when the standard's aim is met another way."
   }
 }

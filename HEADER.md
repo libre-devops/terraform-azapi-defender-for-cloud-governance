@@ -276,8 +276,8 @@ every plan, whichever module or resource block a resource comes from.
 
 | Policy | Resource | What it asks for |
 |--------|----------|------------------|
-| `alert_suppression_rule_expires` | `azapi_resource` | Set `expirationDateUtc`, so that the rule does not go on dismissing alerts after the reason for it has passed. Without a date it never ends. |
-| `security_standard_exemption_expires` | `azapi_resource` | Set `expiresOn` on an assignment with the effect Exempt, so that the exemption lapses instead of being forgotten. |
+| `alert_suppression_rule_expires` | `azapi_resource` | Set `expirationDateUtc`, so that the rule does not go on dismissing alerts after the reason for it has passed. Without a date it never ends. Ignore this if the rule is meant to stay and somebody looks at what it dismisses. |
+| `security_standard_exemption_expires` | `azapi_resource` | Set `expiresOn` on an assignment with the effect Exempt, so that the exemption lapses instead of being forgotten. Set `exemptionCategory` to mitigated in `exemptionData` when the standard's aim is met another way. |
 
 They warn and never stop a run, and the module works the same without them. To use them, copy the
 folder at a release tag into the repository behind your policy set, and raise `enforcement_level` on
